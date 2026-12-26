@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f5e8d8"><title>Nabil x Farisha | Our Little Adventure</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+:root{--cream:#f8f0e4;--ink:#29241f;--red:#c94f57;--rose:#f5d9d4;--gold:#e8b86d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d9d4c9;color:var(--ink);font-family:'DM Sans',sans-serif}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.overlay{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 15px calc(env(safe-area-inset-bottom) + 15px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pill{pointer-events:auto;background:#fff9;border:1px solid #fff9;backdrop-filter:blur(10px);border-radius:99px;padding:9px 13px;font-size:12px;font-weight:700;box-shadow:0 5px 20px #30231a18}.brand{font-family:'Playfair Display',serif;font-size:15px}.hud{display:flex;gap:7px;align-items:center}
+.bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.hint{max-width:min(70%,340px);background:#fff5e9ed;border-radius:18px;padding:12px 15px;box-shadow:0 8px 24px #2a1e1a22;font-size:13px;line-height:1.45;pointer-events:auto}.hint b{display:block;font-size:14px;margin-bottom:3px}.controls{pointer-events:auto;display:flex;align-items:flex-end;gap:10px}.joystick{width:112px;height:112px;border-radius:50%;background:#2a241e55;border:1px solid #ffffff66;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 0 0 7px #ffffff12}.stick{width:43px;height:43px;border-radius:50%;background:#fff;box-shadow:0 4px 15px #0003}.action{border:0;border-radius:99px;background:#fff8ed;color:#33251e;padding:12px 16px;font:700 13px 'DM Sans';box-shadow:0 5px 18px #0002;pointer-events:auto}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:22px;background:#17161455;backdrop-filter:blur(5px);z-index:5}.modal.show{display:flex}.panel{width:min(100%,440px);border-radius:26px;background:var(--cream);padding:26px 23px 22px;text-align:center;box-shadow:0 25px 80px #0004;max-height:90vh;overflow:auto}.eyebrow{text-transform:uppercase;letter-spacing:.22em;font-size:10px;font-weight:700;color:#a56b62}.panel h1,.panel h2{font:600 clamp(27px,7vw,38px)/1.12 'Playfair Display',serif;margin:10px 0 12px}.panel p{font-size:14px;line-height:1.65;color:#665b50;margin:0 auto 18px;max-width:340px}.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.btn{border:0;border-radius:99px;padding:13px 20px;font:700 14px 'DM Sans';cursor:pointer}.primary{background:var(--red);color:white}.soft{background:#eadfd1;color:#43362e}.tiny{font-size:11px;color:#8d8175;margin-top:14px}.scene-tag{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#fff9;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}.scene-tag.on{opacity:1}
+#start{z-index:6}.heartpop{position:fixed;pointer-events:none;font-size:25px;animation:float 1s ease-out forwards}@keyframes float{to{transform:translateY(-90px) scale(1.5);opacity:0}}
+@media(min-width:700px){.overlay{padding:22px 28px}.joystick{width:126px;height:126px}.hint{font-size:14px}.bottom{max-width:900px;margin:0 auto;width:100%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div class="overlay">
+ <div class="top"><div class="pill brand">Nabil <span style="color:#c94f57">♥</span> Farisha</div><div class="hud"><div class="pill" id="speed">0 mph</div><div class="pill">♥ <span id="hearts">0</span>/12</div><button class="pill" id="sound" aria-label="Toggle music">♫</button></div></div>
+ <div class="bottom"><div class="hint" id="hint"><b>Our little adventure</b>Tap the screen to begin.</div><div class="controls"><div class="joystick" id="joy"><div class="stick" id="stick"></div></div><button class="action" id="next" style="display:none">Continue →</button></div></div>
+</div>
+<div class="scene-tag" id="tag"></div>
+<div class="modal show" id="start"><div class="panel"><div class="eyebrow">A little something for you</div><h1>Farisha, shall we go for a drive?</h1><p>I've planned a tiny adventure for my favourite person. Nothing fancy. Just you, me, and a road full of little memories.</p><div class="btnrow"><button class="btn primary" id="yes">YES, LET'S GO ❤️</button><button class="btn soft" id="no">No 🙈</button></div><div class="tiny">Best experienced with sound on and your phone upright.</div></div></div>
+<div class="modal" id="story"><div class="panel"><div class="eyebrow" id="storyeyebrow">A little stop</div><h2 id="storytitle"></h2><p id="storytext"></p><div class="btnrow"><button class="btn primary" id="storygo">Let's go ❤️</button></div></div></div>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xd8d2c5);scene.fog=new THREE.Fog(0xd8d2c5,32,125);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,220);camera.position.set(0,7,12);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff3dc,0x66704b,2));const sun=new THREE.DirectionalLight(0xffe2b2,2.5);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,rough=1)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const mats={grass:mat(0x87965b),road:mat(0x514c49),line:mat(0xe8c35f),red:mat(0xc84e51),dark:mat(0x272a37),skin:mat(0xc98e69),hair:mat(0x38271f),shirt:mat(0xf2e9d9),pants:mat(0x96754e),green:mat(0x657a3e),trunk:mat(0x72503a),leaf:mat(0x61783d),white:mat(0xfff3df),heart:mat(0xe85c68),sand:mat(0xc6aa82),sea:mat(0x5b9b9b),wood:mat(0x78533a)};
+const box=(w,h,d,m,x=0,y=0,z=0)=>{let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o};
+function sphere(r,m,x,y,z,detail=1){let o=new THREE.Mesh(new THREE.IcosahedronGeometry(r,detail),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function tree(x,z,s=1){box(.28*s,1.6*s,.28*s,mats.trunk,x,.8*s,z);sphere(.95*s,mats.leaf,x,2*s,z,1);sphere(.58*s,mats.green,x-.35*s,2.15*s,z+.08*s,1)}
+function road(){box(13,.12,180,mats.grass,0,-.18,-55);box(6,.08,180,mats.road,0,-.08,-55);for(let z=20;z>-150;z-=7)box(.13,.025,2.3,mats.line,0,-.015,z);for(let x of [-3.05,3.05])box(.12,.05,180,mat(0xd5c6a6),x,-.01,-55)}
+road();for(let z=20;z>-145;z-=12){tree(-5.4,z, .7+Math.random()*.4);tree(5.2,z-4,.8+Math.random()*.4)}
+// roadside fences
+for(let side of [-1,1]){for(let z=8;z>-80;z-=3.5){box(.1,.75,.1,mats.wood,side*4.1,.38,z);box(.1,.75,.1,mats.wood,side*4.1,.38,z-1.7)}for(let y of [.3,.62])box(.1,.1,180,mats.wood,side*4.1,y,-55)}
+// car group, heading toward -Z
+const car=new THREE.Group();scene.add(car);car.position.set(0,0,5);
+function carPart(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;car.add(o);return o}
+carPart(2.5,.55,4,mats.red,0,.7,0);carPart(2.15,.65,1.7,mat(0x8eb4b7,.3),0,1.15,-.25);carPart(2.55,.18,1.3,mat(0xffd9a0),0,.98,-1.25);carPart(2.55,.16,.8,mats.dark,0,.48,1.25);
+for(let x of [-1.2,1.2])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.22,10),mats.dark);w.rotation.z=Math.PI/2;w.position.set(x,.42,z);w.castShadow=true;car.add(w);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.23,10),mat(0xd7c8aa));hub.rotation.z=Math.PI/2;hub.position.set(x,.42,z);car.add(hub)}
+function person(parent,x,z,shirt,pants){let g=new THREE.Group();g.position.set(x,1.05,z);parent.add(g);let torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.68,.28),shirt);torso.position.y=.12;g.add(torso);let head=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),mats.skin);head.position.y=.65;g.add(head);let hair=new THREE.Mesh(new THREE.SphereGeometry(.255,7,5,0,Math.PI*2,0,Math.PI*.55),mats.hair);hair.position.y=.73;g.add(hair);for(let sx of [-.14,.14]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.17),pants);leg.position.set(sx,-.48,0);g.add(leg)}return g}
+const nabil=person(car,-.43,0,mats.dark,mats.pants),farisha=person(car,.43,0,mat(0xd77c83),mat(0x654b42));nabil.scale.set(.75,.75,.75);farisha.scale.set(.75,.75,.75);
+const heartObjs=[];function makeHeart(x,z){const g=new THREE.Group();const a=sphere(.22,mats.heart,-.12,.08,0,1),b=sphere(.22,mats.heart,.12,.08,0,1);a.scale.set(1,1, .45);b.scale.set(1,1,.45);let p=new THREE.Mesh(new THREE.ConeGeometry(.22,.35,4),mats.heart);p.rotation.z=Math.PI;p.position.y=-.14;g.add(a,b,p);g.position.set(x,.9,z);scene.add(g);heartObjs.push(g)}
+for(let z=-7;z>-116;z-=9){makeHeart((Math.random()-.5)*3.8,z)}
+// landmarks visible along route
+const landmarks=[];
+function sign(text,x,z,color=0x9e594c){box(2.7,.9,.12,mat(color),x,2,z);const post=box(.12,1.3,.12,mats.wood,x,1.05,z);landmarks.push({z,text})}
+sign('Happy New Year',-3,-31,0x9e594c);
+tree(-4,-55,1.5); // tree stop
+// sunflower
+const flower=new THREE.Group();flower.position.set(3,0,-17);scene.add(flower);box(.12,1.4,.12,mats.green,3,.7,-17);sphere(.35,mat(0x8b542e),3,1.45,-17,1);for(let i=0;i<9;i++){let a=i*Math.PI*2/9;let p=sphere(.19,mat(0xe7b73f),3+Math.cos(a)*.34,1.45+Math.sin(a)*.34,-17,1);p.scale.set(1,1,.55)}
+// beach and viewpoint stage props parked off road; activated by stops
+const bench=new THREE.Group();scene.add(bench);for(let i=0;i<3;i++)box(2.2,.13,.18,mats.wood,0,.8,-2+i*.25).parent=bench;box(.14,.8,.14,mats.wood,-.85,.4,-1.8).parent=bench;box(.14,.8,.14,mats.wood,.85,.4,-1.8).parent=bench;
+const ground=box(150,.2,150,mats.grass,0,-.32,-55);ground.position.y=-.32;
+let mode='intro',driveZ=5,steer=0,heartCount=0,stopIndex=0,elapsed=0,night=false;
+const stops=[
+ {z:-17,title:'A sunflower for my sunflower 🌻',text:'I saw this little sunflower and immediately thought of you. A tiny flower for my favourite person. Keep it, okay?'},
+ {z:-31,title:'A little wish for 2027 ✨',text:'Happy New Year 2027, Nabil & Farisha. May this year bring us closer to all the beautiful things we keep making dua for.'},
+ {z:-55,title:'Our tree, our initials 🌳',text:'F + N. A tiny heart on a very ordinary tree, holding a very extraordinary feeling. Thank you for choosing me.'},
+ {z:-76,title:'A picture to keep 📸',text:"Smile, Paachu! One day we will look back at all our adventures. For now, let's save this little memory."},
+ {z:-94,title:'Just you, me & the sea 🌊',text:'No rush, no plans. Just sitting beside you, holding your hand, and letting the sunset do its thing.'},
+ {z:-116,title:'Home time, sleepyhead 🌙',text:'The ride back is quiet. You fall asleep on my shoulder, and I catch myself smiling because this is my favourite view.'},
+ {z:-137,title:'One last little thing 💋',text:'You reach home, turn back, and leave a kiss on my cheek. I pretend to be cool. I am absolutely not cool.'}
+];
+const hint=document.querySelector('#hint'),next=document.querySelector('#next'),tag=document.querySelector('#tag');
+function say(title,body){hint.innerHTML='<b>'+title+'</b>'+body}
+function showStory(s,i){mode='story';document.querySelector('#storyeyebrow').textContent='Stop '+(i+1)+' of our adventure';document.querySelector('#storytitle').textContent=s.title;document.querySelector('#storytext').textContent=s.text;document.querySelector('#story').classList.add('show');next.style.display='none'}
+function updateScene(i){if(i===0){say('A sunflower for my sunflower 🌻','Tap Continue to give her the flower.');}else if(i===1){say('A little wish for 2027 ✨','Our New Year billboard is waiting up ahead.');}else if(i===2){say('F + N, forever-ish ❤️','A tiny heart, carved into our story.');}else if(i===3){say('Picture time 📸','Hold still. This one is going in our memory album.');}else if(i===4){say('Beach date unlocked 🌊','Take a moment. The sea is doing the talking.');}else if(i===5){say('The quiet ride home 🌙','Farisha has fallen asleep on your shoulder.');}else{say('Home, but not goodbye ❤️','The best part was having you beside me.');}}
+function finish(){mode='end';document.querySelector('#story').classList.add('show');document.querySelector('#storyeyebrow').textContent='Until our next adventure';document.querySelector('#storytitle').textContent='The best part was you. ❤️';document.querySelector('#storytext').textContent='The best part of this journey wasn’t the destination. It was having you beside me. One day, no screen, no joystick, no virtual road trip. Just us. For real. Forever InshaAllah. (Also, I am still waiting for my cheek kiss.)';document.querySelector('#storygo').textContent='Play our adventure again ↻'}
+function startDrive(){document.querySelector('#start').classList.remove('show');mode='drive';say('Our adventure begins 🚗','Steer with the joystick. Catch the floating hearts. The car will keep rolling.');tag.textContent='Nabil • Farisha • One little adventure';tag.classList.add('on');setTimeout(()=>tag.classList.remove('on'),2600);startMusic()}
+document.querySelector('#yes').onclick=()=>{startDrive();nabil.rotation.x=-.4;farisha.rotation.x=-.4};
+document.querySelector('#no').onclick=()=>{document.querySelector('#start h1').textContent='Wait... WHAT? 🥺';document.querySelector('#start p').textContent='Nabil is now dramatically heartbroken. He has even stopped the car. No is not an option, Paachu. Please reconsider?';document.querySelector('#no').textContent='Still no 😭';document.querySelector('#no').onclick=()=>{document.querySelector('#start p').textContent='Nabil is sitting on the roadside writing sad poetry. His last remaining hope is the YES button.'}};
+document.querySelector('#storygo').onclick=()=>{document.querySelector('#story').classList.remove('show');if(mode==='end'){location.reload();return}if(stopIndex===stops.length-1){finish();return}mode='drive';stopIndex++;say('Back on the road 🚗','Keep collecting hearts. Our next little stop is ahead.');};
+next.onclick=()=>{};
+let audioCtx=null,master=null,musicOn=true,melodyTimer=null;
+function startMusic(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();master=audioCtx.createGain();master.gain.value=.12;master.connect(audioCtx.destination);let notes=[261.63,329.63,392,329.63,293.66,349.23,440,392];let i=0;function note(){if(!audioCtx||!musicOn)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=notes[i++%notes.length];g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.16,audioCtx.currentTime+.08);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.75);o.connect(g);g.connect(master);o.start();o.stop(audioCtx.currentTime+.8);melodyTimer=setTimeout(note,520)}note()}catch(e){}}
+document.querySelector('#sound').onclick=()=>{musicOn=!musicOn;if(master)master.gain.value=musicOn?.12:0;document.querySelector('#sound').textContent=musicOn?'♫':'♪̸';if(musicOn&&mode==='drive'&&!audioCtx)startMusic()};
+const joy=document.querySelector('#joy'),stick=document.querySelector('#stick');let dragging=false;function setJoy(e){let r=joy.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=37;if(len>max){x=x/len*max;y=y/len*max}stick.style.transform=`translate(${x}px,${y}px)`;steer=x/max}
+joy.addEventListener('pointerdown',e=>{dragging=true;joy.setPointerCapture(e.pointerId);setJoy(e)});joy.addEventListener('pointermove',e=>{if(dragging)setJoy(e)});function endJoy(){dragging=false;steer=0;stick.style.transform=''}joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function popHeart(){let d=document.createElement('div');d.className='heartpop';d.textContent='💗';d.style.left=(innerWidth*.5+(Math.random()-.5)*100)+'px';d.style.top=(innerHeight*.5)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function checkStops(){if(stopIndex<stops.length&&driveZ<=stops[stopIndex].z){let s=stops[stopIndex];if(stopIndex===stops.length-1){showStory(s,stopIndex)}else showStory(s,stopIndex);updateScene(stopIndex)}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+ if(mode==='drive'){let forward=keys['arrowup']||keys['w']?1:0;let back=keys['arrowdown']||keys['s']?1:0;let sx=steer+(keys['arrowleft']||keys['a']?-1:0)+(keys['arrowright']||keys['d']?1:0);driveZ-=dt*(3.6+forward*5-back*2);car.position.z=driveZ;car.position.x=THREE.MathUtils.clamp(car.position.x+sx*dt*2.8,-2.1,2.1);car.position.z=5;car.rotation.z=-sx*.06;camera.position.x=THREE.MathUtils.lerp(camera.position.x,car.position.x*.45,dt*2);camera.position.y=THREE.MathUtils.lerp(camera.position.y,6.8,dt);camera.position.z=driveZ+11;camera.lookAt(car.position.x,1,driveZ-10);scene.fog.color.set(night?0x18233b:0xd8d2c5);scene.background.set(night?0x18233b:0xd8d2c5);
+ heartObjs.forEach(h=>{h.rotation.y+=dt*1.5;h.position.y=.9+Math.sin(elapsed*3+h.position.z)*.12;if(!h.userData.got&&Math.abs(h.position.z-driveZ)<1.1&&Math.abs(h.position.x-car.position.x)<1.2){h.userData.got=true;h.visible=false;heartCount++;document.querySelector('#hearts').textContent=heartCount;popHeart()}});
+ document.querySelector('#speed').textContent=Math.round(42+Math.abs(sx)*8)+' mph';
+ if(stopIndex===5&&driveZ< -105&&!night){night=true;sun.intensity=.45;scene.fog.color.set(0x18233b);scene.background.set(0x18233b);say('A sleepy passenger 🌙','The stars are out. Farisha has found the comfiest shoulder.');}
+ checkStops();
+ }else if(mode==='story'){camera.position.lerp(new THREE.Vector3(car.position.x+7,5,driveZ+7),.012);camera.lookAt(car.position.x,1,driveZ)}
+ else if(mode==='end'){camera.lookAt(car.position.x,1,driveZ)}
+ renderer.render(scene,camera)}
+const clock=new THREE.Clock();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
